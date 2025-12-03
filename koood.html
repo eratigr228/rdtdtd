@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Интерактивный Поворот Изображения</title>
+    <style>
+        /* CSS-стили для центрирования и настройки контейнера */
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            background-color: #f0f0f0;
+        }
+
+        #rotator-container {
+            /* Контейнер для изображения, чтобы легче было вычислять центр */
+            width: 300px;
+            height: 300px;
+            border: 2px solid #333;
+            cursor: grab; /* Изменяем курсор, чтобы показать возможность перетаскивания */
+            position: relative;
+        }
+
+        #image-to-rotate {
+            width: 100%;
+            height: 100%;
+            object-fit: contain; /* Обеспечивает, что изображение впишется */
+            transform-origin: center center; /* Точка вращения - центр */
+            /* Изначально не поворачиваем */
+            transform: rotate(0deg); 
+            /* Предотвращает выделение изображения при перетаскивании */
+            user-select: none; 
+            -webkit-user-select: none; 
+        }
+    </style>
+</head>
+<body>
+
+    <div id="rotator-container">
+        <img id="image-to-rotate" src="original.jpg" alt="Фото для поворота">
+    </div>
+
+    <script>
+        const container = document.getElementById('rotator-container');
+        const image = document.getElementById('image-to-rotate');
+        
+        let isDragging = false;
+        let startAngle = 0;
+        let currentRotation = 0; // Общий угол поворота
+        
+        // --- Вспомогательная функция для вычисления угла ---
+        function getAngle(centerX, centerY, mouseX, mouseY) {
+            // Используем atan2 для безопасного вычисления угла в радианах
+            let deltaX = mouseX - centerX;
+            let deltaY = mouseY - centerY;
+            
+            // atan2 возвращает угол в радианах (-π до π), переводим в градусы
+            return Math.atan2(deltaY, deltaX) * (180 / Math.PI);
+        }
+
+        // --- Обработчик нажатия мыши (Начало поворота) ---
+        container.addEventListener('mousedown', (e) => {
+            isDragging = true;
+            // Получаем координаты контейнера относительно окна
+            const rect = container.getBoundingClientRect();
+            
+            // Вычисляем центр контейнера
+            const centerX = rect.left + rect.width / 2;
+            const centerY = rect.top + rect.height / 2;
+            
+            // Вычисляем угол между центром и точкой нажатия мыши
+            startAngle = getAngle(centerX, centerY, e.clientX, e.clientY);
+            
+            // Меняем курсор
+            container.style.cursor = 'grabbing';
+        });
+
+        // --- Обработчик движения мыши (Активный поворот) ---
+        document.addEventListener('mousemove', (e) => {
+            if (!isDragging) return;
+            
+            // Получаем координаты контейнера (снова, на случай, если страница прокручивается)
+            const rect = container.getBoundingClientRect();
+            const centerX = rect.left + rect.width / 2;
+            const centerY = rect.top + rect.height / 2;
+
+            // Вычисляем текущий угол
+            const currentAngle = getAngle(centerX, centerY, e.clientX, e.clientY);
+            
+            // Вычисляем разницу углов (насколько мы повернули)
+            const deltaAngle = currentAngle - startAngle;
+            
+            // Новый полный угол поворота
+            const newRotation = currentRotation + deltaAngle;
+            
+            // Применяем поворот с помощью CSS transform
+            image.style.transform = `rotate(${newRotation}deg)`;
+        });
+
+        // --- Обработчик отпускания мыши (Конец поворота) ---
+        document.addEventListener('mouseup', () => {
+            if (!isDragging) return;
+            
+            isDragging = false;
+            
+            // Сохраняем итоговое значение поворота для следующего движения
+            // Получаем текущий угол, который был применен
+            const currentTransform = image.style.transform;
+            const match = currentTransform.match(/rotate\(([-+]?\d*\.?\d+)deg\)/);
+            if (match && match[1]) {
+                currentRotation = parseFloat(match[1]);
+            }
+            
+            // Возвращаем курсор
+            container.style.cursor = 'grab';
+        });
+        
+        // Предотвращаем стандартное перетаскивание, чтобы не конфликтовало
+        container.ondragstart = () => false;
+    </script>
+</body>
+</html>
